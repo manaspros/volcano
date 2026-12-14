@@ -1,0 +1,27 @@
+name: unit-scratch
+on:
+  push:
+    branches: [unit-scratch]
+permissions: read-all
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: job-test-only, ref: 496ea5be0, pkg: ./pkg/controllers/job/..., run: TestSyncJobScaleDownMarksPodsOutOfSync}
+          - {name: job-fix, ref: fix-scale-down-evicted, pkg: ./pkg/controllers/job/..., run: .}
+          - {name: capacity-test-only, ref: 17c7f4f65, pkg: ./pkg/scheduler/plugins/capacity/..., run: TestNonLeafQueueJobDoesNotBlockOtherQueues}
+          - {name: capacity-fix, ref: fix-capacity-nonleaf-job, pkg: ./pkg/scheduler/..., run: .}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: git log --oneline -1 && go test -race -gcflags=all=-l -count=1 -run '${{ matrix.run }}' ${{ matrix.pkg }} 2>&1 | tail -60
+        shell: bash -o pipefail {0}
