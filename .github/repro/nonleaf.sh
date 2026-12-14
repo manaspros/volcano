@@ -97,7 +97,9 @@ kubectl get vcjob,podgroup -A
 kubectl get pods -o wide
 kubectl describe podgroup -l volcano.sh/job-name=after-b | tail -8
 echo "=== scheduler log"
-kubectl -n volcano-system logs deploy/volcano-scheduler | grep -E "not leaf queue|failed to check queue's hierarchical|is not a leaf queue" | sort | uniq -c | head
+kubectl -n volcano-system logs deploy/volcano-scheduler > /tmp/sched.log
+grep -E "not leaf queue|non-leaf Queue|failed to check queue's hierarchical|is not a leaf queue" /tmp/sched.log | sed -E 's/^[EWI][0-9]+ [0-9:.]+ +[0-9]+ //' | sort | uniq -c
+grep -E "not leaf queue|non-leaf Queue|failed to check queue's hierarchical" /tmp/sched.log | head -3
 echo "=== step 4: delete the PodGroup on team-a"
 kubectl delete podgroup pg-on-parent
 wait_phase after-b; wait_phase after-dev
