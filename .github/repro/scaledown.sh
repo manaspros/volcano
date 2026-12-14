@@ -38,6 +38,7 @@ spec:
   tasks:
   - name: worker
     replicas: 3
+    minAvailable: 1
     template:
       spec:
         restartPolicy: Never
