@@ -12,7 +12,6 @@ jobs:
       matrix:
         include:
           - {scenario: scaledown, ref: 7299309e7052c711955d360a5f5d84da13ed68fc}
-          - {scenario: scaledown, ref: fix-scale-down-evicted}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -69,4 +69,4 @@ kubectl get pods -l volcano.sh/job-name=scale-down -o custom-columns=NAME:.metad
 echo "=== events"
 kubectl get events --field-selector involvedObject.name=scale-down --sort-by=.lastTimestamp
 echo "=== controller log"
-kubectl -n volcano-system logs deploy/volcano-controllers | grep -iE "scale-down" | grep -iE "evict|action|RestartJob|Restarting|delet|state" | tail -40
+kubectl -n volcano-system logs deploy/volcano-controllers | grep "scale-down" | grep -E "Event:PodEvicted|Deleted Pod|RestartJob|Restarting" | head -20
