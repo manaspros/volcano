@@ -1,0 +1,45 @@
+name: repro
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: git ref to build images from
+        required: true
+      scenario:
+        description: scenario script name in .github/repro (without .sh)
+        required: true
+permissions: read-all
+jobs:
+  repro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: src
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+      - name: Install kind and kubectl
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          curl -sLO https://dl.k8s.io/release/v1.37.1/bin/linux/amd64/kubectl && sudo install kubectl /usr/local/bin/kubectl
+      - name: Build images
+        working-directory: src
+        run: |
+          echo "building from $(git rev-parse HEAD)"
+          make vc-scheduler-image vc-controller-manager-image vc-webhook-manager-image TAG=repro
+      - name: Create cluster and install Volcano
+        working-directory: src
+        run: |
+          kind create cluster --name repro --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s
+          for c in scheduler controller-manager webhook-manager; do kind load docker-image volcanosh/vc-$c:repro --name repro; done
+          kubectl version
+          bash ../scripts/.github/repro/${{ inputs.scenario }}.sh install
+      - name: Run scenario
+        working-directory: src
+        run: bash ../scripts/.github/repro/${{ inputs.scenario }}.sh run
